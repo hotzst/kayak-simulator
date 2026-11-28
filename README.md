@@ -38,7 +38,13 @@ The start page lists the levels. URL parameters: `?level=lake` or `?level=river`
 | Reset | `R` | Back | button |
 | Pause, single-step | `P`, `.` | Start | button |
 | Debug overlay, depth map | `G`, `H` | | button |
+| Key bindings | `K` | | button |
+| Skip / replay the introduction | `Enter` / — | | button |
 | Zoom | mouse wheel | | |
+
+The keys above are the defaults. The **Keys** dialog rebinds any of them (two keys per function); the
+choice is remembered in the browser. Keys are bound by position, and shown as they are labelled on your
+keyboard layout. Gamepad buttons are fixed for now.
 
 How long you keep the key down shapes the stroke. A **tap** is a power stroke
 close to the hull: mostly forward drive, a few degrees of turn. **Holding** the key opens the stroke into
@@ -46,6 +52,11 @@ a wide sweep: mostly turn (a left sweep turns the boat right). Alternate taps to
 key down to keep sweeping on that side. **Tapping faster** speeds the strokes up (to a limit) and makes
 the boat faster: an easy rhythm cruises at about 5 km/h, a sprint reaches about 7 km/h. The timer starts
 with your first stroke and stops at the finish line.
+
+The practice lake opens with an **introduction**: seven short exercises (power strokes, paddling straight,
+sweeps, sprinting, reverse strokes), each ticked off by paddling it on open water: the gates only appear
+once it is done. **Skip to the course** (or `Enter`) jumps straight to the slalom. It runs every
+time the level is opened; the **Intro** button replays it, and `&intro=0` in the URL leaves it out.
 
 On a slalom course, pass the numbered gates in order with the red buoy on your left and the green one on
 your right. Going through a later gate first, or finishing with gates open, counts the skipped ones as
@@ -83,10 +94,10 @@ public/levels/levels.json   the levels: which asset, and the course (start, gate
 
 ## Status
 
-Prototype. Implemented: asset loading, practice lake with slalom gates, synthetic river, level menu,
+Prototype. Implemented: asset loading, practice lake with a stroke introduction and slalom gates, synthetic river, level menu,
 stroke-based kayak physics, current, shallows
 and grounding, rock and pier collisions, follow camera, timer/finish/reset, debug overlay, keyboard,
-gamepad and touch input.
+gamepad and touch input, rebindable keys.
 
 Not yet: capsizing, bracing, rolling, swimming; waves and holes as distinct features; sound; real river
 data (the Alpine Rhine near Bad Ragaz is the intended first reach).

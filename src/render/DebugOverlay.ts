@@ -73,7 +73,7 @@ export class DebugOverlay {
     const f = sim.course.finish;
     g.lineStyle(2 * px, 0xffffff, 0.9);
     g.lineBetween(sx(f.a.x), sy(f.a.y), sx(f.b.x), sy(f.b.y));
-    for (const gate of sim.course.gates) g.lineBetween(sx(gate.left.x), sy(gate.left.y), sx(gate.right.x), sy(gate.right.y));
+    if (!sim.practice) for (const gate of sim.course.gates) g.lineBetween(sx(gate.left.x), sy(gate.left.y), sx(gate.right.x), sy(gate.right.y));
 
     // Hull collision circles.
     const c = Math.cos(heading);

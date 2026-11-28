@@ -15,6 +15,7 @@ const BUOY = 0.45; // radius, m
  */
 export class CourseView {
   private readonly g: Phaser.GameObjects.Graphics;
+  private readonly finish: Phaser.GameObjects.Graphics;
   private readonly labels: Phaser.GameObjects.Text[];
   private drawn = '';
 
@@ -22,7 +23,8 @@ export class CourseView {
     scene: Phaser.Scene,
     private readonly course: Course,
   ) {
-    this.drawFinish(scene.add.graphics().setDepth(2));
+    this.finish = scene.add.graphics().setDepth(2);
+    this.drawFinish(this.finish);
     this.g = scene.add.graphics().setDepth(3);
     this.labels = course.gates.map((gate, i) => {
       // Number just outside the left buoy.
@@ -41,6 +43,13 @@ export class CourseView {
         .setOrigin(0.5)
         .setDepth(3);
     });
+  }
+
+  /** Show or hide the whole course: gates, numbers and finish line. */
+  setVisible(on: boolean): void {
+    this.g.setVisible(on);
+    this.finish.setVisible(on);
+    for (const label of this.labels) label.setVisible(on);
   }
 
   update(gates: readonly GateStatus[], nextGate: number): void {

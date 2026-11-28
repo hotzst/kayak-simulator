@@ -35,6 +35,11 @@ export class Simulation {
   status: RunStatus = 'ready';
   /** Paddling time in seconds; starts with the first stroke, stops at the finish. */
   time = 0;
+  /**
+   * Free paddling: while set, strokes do not start the run, so there is no
+   * timer and no gates. Used for the introduction.
+   */
+  practice = false;
   /** One entry per gate of the course, in course order. */
   readonly gates: GateStatus[];
   /** Index of the gate to take next; equals `gates.length` when none are left. */
@@ -85,7 +90,7 @@ export class Simulation {
     copyKayak(k, this.previous);
 
     const paddle = this.paddle.update(dt, input, k, this.river, this.params);
-    if (this.status === 'ready' && this.paddle.stroke) this.status = 'running';
+    if (this.status === 'ready' && this.paddle.stroke && !this.practice) this.status = 'running';
 
     stepKayak(k, paddle, this.river, this.params, dt, this.telemetry);
     resolveObstacleCollisions(k, this.params, this.river.obstacles, this.contacts);

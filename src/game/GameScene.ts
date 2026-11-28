@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import type { KeyBindings } from '../input/bindings';
 import type { InputHub } from '../input/InputHub';
 import { CameraRig } from '../render/CameraRig';
 import { CourseView } from '../render/CourseView';
@@ -11,6 +12,16 @@ import { wetnessField, whitewaterField } from '../render/waterFields';
 import type { Course, River } from '../river/types';
 import { SIM_DT, Simulation } from '../sim/Simulation';
 import { Hud } from './Hud';
+import { Tutorial } from './Tutorial';
+
+export interface GameOptions {
+  /** Start with the physics overlay on. */
+  debug: boolean;
+  /** Begin with the introduction to the strokes. */
+  intro: boolean;
+  /** The player asked for the key-bindings dialog. */
+  onOpenSettings(): void;
+}
 
 const deg = (r: number) => (r * 180) / Math.PI;
 
@@ -32,6 +43,8 @@ export class GameScene extends Phaser.Scene {
 
   private accumulator = 0;
   private paused = false;
+  /** The introduction, while it is running. */
+  private tutorial: Tutorial | null = null;
   private stepRequested = false;
   private fps = 60;
   private lastFrame = 0;
@@ -40,7 +53,8 @@ export class GameScene extends Phaser.Scene {
     private readonly river: River,
     private readonly course: Course,
     private readonly hub: InputHub,
-    private readonly startInDebug: boolean,
+    private readonly bindings: KeyBindings,
+    private readonly options: GameOptions,
   ) {
     super('game');
   }
@@ -48,7 +62,7 @@ export class GameScene extends Phaser.Scene {
   create(): void {
     const river = this.river;
     this.sim = new Simulation(river, this.course);
-    this.hud = new Hud();
+    this.hud = new Hud(this.bindings);
 
     // Static river picture, baked once from the asset.
     const foam = whitewaterField(river);
@@ -68,9 +82,7 @@ export class GameScene extends Phaser.Scene {
     this.hub.onCommand((command) => {
       switch (command) {
         case 'reset':
-          this.sim.reset();
-          this.accumulator = 0;
-          this.rig.snap(this.sim.kayak.heading);
+          this.restart();
           break;
         case 'pause':
           this.paused = !this.paused;
@@ -87,9 +99,19 @@ export class GameScene extends Phaser.Scene {
         case 'toggle_help':
           this.hud.toggleHelp();
           break;
+        case 'skip_intro':
+          if (this.tutorial) this.endIntro();
+          break;
+        case 'restart_intro':
+          this.startIntro();
+          break;
+        case 'open_settings':
+          this.options.onOpenSettings();
+          break;
       }
     });
-    if (this.startInDebug) this.setDebug(true);
+    if (this.options.debug) this.setDebug(true);
+    if (this.options.intro) this.startIntro();
 
     // Handle for poking at the game from the browser console.
     (window as unknown as { kayakDebug: unknown }).kayakDebug = { sim: this.sim, river, scene: this };
@@ -133,7 +155,11 @@ export class GameScene extends Phaser.Scene {
     this.kayakView.update(x, y, heading, sim.paddle.stroke, sim.paddle.phase());
     this.debug.update(view, this.cameras.main.zoom, x, y, heading);
     this.courseView.update(sim.gates, sim.nextGate);
-    this.hud.update(sim, this.paused, x, y);
+    if (this.tutorial) {
+      this.tutorial.update(sim.paddle);
+      if (this.tutorial.done) this.endIntro();
+    }
+    this.hud.update(sim, this.paused, x, y, this.tutorial?.view ?? null);
     if (this.debug.visible) this.hud.setDebugText(this.debugText(view));
   }
 
@@ -144,6 +170,34 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setScale(PPM / texturePpm)
       .setDepth(0);
+  }
+
+  /** Pause or resume from outside, e.g. while a dialog is open. */
+  setPaused(on: boolean): void {
+    this.paused = on;
+  }
+
+  /** Free paddling with the lessons on screen: no timer, and no course to be seen. */
+  private startIntro(): void {
+    this.restart();
+    this.sim.practice = true;
+    this.tutorial = new Tutorial(this.sim.paddle);
+    // Open water only: with the gates in sight it is tempting to run the course.
+    this.courseView.setVisible(false);
+  }
+
+  /** Back to the start line, and the course is on. */
+  private endIntro(): void {
+    this.tutorial = null;
+    this.sim.practice = false;
+    this.courseView.setVisible(true);
+    this.restart();
+  }
+
+  private restart(): void {
+    this.sim.reset();
+    this.accumulator = 0;
+    this.rig.snap(this.sim.kayak.heading);
   }
 
   private setDebug(on: boolean): void {

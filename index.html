@@ -150,6 +150,124 @@
       #menu a span {
         opacity: 0.85;
       }
+      #intro {
+        top: 64px;
+        left: 50%;
+        transform: translateX(-50%);
+        width: min(460px, calc(100vw - 48px));
+        padding: 12px 18px 10px;
+        text-align: center;
+      }
+      #intro .step {
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.7;
+      }
+      #intro h2 {
+        margin: 2px 0 6px;
+        font-size: 21px;
+      }
+      #intro p {
+        margin: 0;
+      }
+      #intro .dots {
+        margin: 10px 0 4px;
+      }
+      #intro .dots i {
+        display: inline-block;
+        width: 14px;
+        height: 14px;
+        margin: 0 4px;
+        border-radius: 50%;
+        border: 2px solid rgba(255, 255, 255, 0.7);
+      }
+      #intro .dots i.on {
+        background: #ffe27a;
+        border-color: #ffe27a;
+      }
+      #intro .hint {
+        min-height: 1.4em;
+        color: #ffe27a;
+      }
+      #intro-skip {
+        pointer-events: auto;
+        margin-top: 2px;
+        padding: 6px 14px;
+        border-radius: 8px;
+        background: rgba(255, 255, 255, 0.14);
+        border: 2px solid transparent;
+      }
+      #intro-skip:hover {
+        border-color: #ffe27a;
+      }
+      dialog {
+        width: min(520px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        box-sizing: border-box;
+        overflow: auto;
+        border: 0;
+        border-radius: 14px;
+        padding: 20px 24px;
+        background: #14282f;
+        color: #fff;
+        user-select: none;
+      }
+      dialog::backdrop {
+        background: rgba(5, 14, 18, 0.6);
+      }
+      dialog h2 {
+        margin: 0 0 4px;
+      }
+      dialog p {
+        margin: 0 0 8px;
+        opacity: 0.85;
+      }
+      dialog h3 {
+        margin: 14px 0 4px;
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        opacity: 0.7;
+      }
+      dialog .row {
+        display: grid;
+        grid-template-columns: 1fr 108px 108px;
+        gap: 8px;
+        align-items: center;
+        padding: 3px 0;
+      }
+      dialog button {
+        background: rgba(255, 255, 255, 0.12);
+        border: 2px solid transparent;
+        border-radius: 8px;
+        padding: 6px 10px;
+      }
+      dialog button:hover:not(:disabled),
+      dialog button:focus-visible {
+        border-color: #ffe27a;
+        outline: none;
+      }
+      dialog button:disabled {
+        opacity: 0.4;
+        cursor: default;
+      }
+      dialog .chip {
+        font: 600 13px ui-monospace, Menlo, Consolas, monospace;
+      }
+      dialog .chip.empty {
+        opacity: 0.55;
+      }
+      dialog .chip.waiting {
+        border-color: #ffe27a;
+        color: #ffe27a;
+        font-weight: 400;
+      }
+      dialog .actions {
+        display: flex;
+        justify-content: space-between;
+        margin-top: 18px;
+      }
       #banner {
         top: 14%;
         left: 50%;
@@ -238,22 +356,33 @@
       <div id="pointer" class="panel" hidden><span id="pointer-arrow">&#10148;</span><span id="pointer-text"></span></div>
       <div id="buttons">
         <a id="levels-link" href="./" title="Choose another level">Levels</a>
-        <button data-command="reset" title="Reset (R)">Reset</button>
-        <button data-command="pause" title="Pause (P)">Pause</button>
-        <button data-command="toggle_debug" title="Physics overlay (G)">Debug</button>
+        <button id="intro-button" data-command="restart_intro" title="Replay the introduction to the strokes" hidden>Intro</button>
+        <button data-command="open_settings" title="Key bindings">Keys</button>
+        <button data-command="reset" title="Back to the start">Reset</button>
+        <button data-command="pause">Pause</button>
+        <button data-command="toggle_debug" title="Physics overlay">Debug</button>
       </div>
       <div id="banner" class="panel" hidden></div>
       <pre id="debug-panel" class="panel" hidden></pre>
-      <div id="help" class="panel">
-        <kbd>A</kbd> / <kbd>D</kbd> stroke: tap = forward, hold = turn &nbsp;&middot;&nbsp; <kbd>Z</kbd> / <kbd>C</kbd> reverse strokes
-        &nbsp;&middot;&nbsp; <kbd>R</kbd> reset &nbsp;&middot;&nbsp; <kbd>P</kbd> pause &nbsp;&middot;&nbsp;
-        <kbd>G</kbd> debug &nbsp;&middot;&nbsp; <kbd>/</kbd> hide
+      <div id="intro" class="panel" hidden>
+        <div id="intro-body"></div>
+        <button id="intro-skip" data-command="skip_intro"></button>
       </div>
+      <div id="help" class="panel"></div>
       <button class="stroke left" data-action="left_stroke">Left</button>
       <button class="stroke right" data-action="right_stroke">Right</button>
       <button class="stroke reverse left" data-action="left_reverse">Back L</button>
       <button class="stroke reverse right" data-action="right_reverse">Back R</button>
     </div>
+    <dialog id="settings">
+      <h2>Key bindings</h2>
+      <p>Click a key, then press the key that should replace it. <kbd>Backspace</kbd> clears it, <kbd>Esc</kbd> cancels.</p>
+      <div class="bindings"></div>
+      <div class="actions">
+        <button type="button" data-do="defaults">Reset to defaults</button>
+        <button type="button" data-do="close">Done</button>
+      </div>
+    </dialog>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

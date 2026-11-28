@@ -3,48 +3,55 @@
 // one line in main.ts; nothing in the simulation changes.
 
 import type { Action } from '../sim/actions';
+import { isAction, noteKey, type KeyBindings } from './bindings';
 import type { Command, InputHub, InputSink, PolledSource } from './InputHub';
 
-const KEY_ACTIONS: Record<string, Action> = {
-  KeyA: 'left_stroke',
-  ArrowLeft: 'left_stroke',
-  KeyD: 'right_stroke',
-  ArrowRight: 'right_stroke',
-  KeyZ: 'left_reverse',
-  KeyQ: 'left_reverse',
-  KeyC: 'right_reverse',
-  KeyE: 'right_reverse',
-  KeyS: 'brace',
-  Space: 'roll',
-};
+export interface KeyboardDevice {
+  /** Turn key handling off (e.g. while a dialog is capturing keys) and on again. */
+  setEnabled(on: boolean): void;
+}
 
-const KEY_COMMANDS: Record<string, Command> = {
-  KeyR: 'reset',
-  KeyP: 'pause',
-  Escape: 'pause',
-  Period: 'step',
-  KeyG: 'toggle_debug',
-  F1: 'toggle_debug',
-  KeyH: 'toggle_depth',
-  Slash: 'toggle_help',
-};
-
-export function attachKeyboard(hub: InputHub, target: Window = window): void {
+export function attachKeyboard(hub: InputHub, bindings: KeyBindings, target: Window = window): KeyboardDevice {
   const sink = hub.sink('keyboard');
+  // Which action each held key pressed, so a key still releases the right
+  // action if the bindings change while it is down.
+  const down = new Map<string, Action>();
+  let enabled = true;
+  const releaseAll = () => {
+    for (const action of down.values()) sink.release(action);
+    down.clear();
+  };
+
   target.addEventListener('keydown', (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const action = KEY_ACTIONS[e.code];
-    const command = KEY_COMMANDS[e.code];
-    if (action) sink.press(action);
-    else if (command && !e.repeat) sink.command(command);
-    else return;
+    noteKey(e.code, e.key);
+    if (!enabled || e.ctrlKey || e.metaKey || e.altKey) return;
+    const control = bindings.controlFor(e.code);
+    if (!control) return;
     e.preventDefault();
+    if (isAction(control)) {
+      if (!down.has(e.code)) {
+        down.set(e.code, control);
+        sink.press(control);
+      }
+    } else if (!e.repeat) {
+      sink.command(control);
+    }
   });
   target.addEventListener('keyup', (e) => {
-    const action = KEY_ACTIONS[e.code];
-    if (action) sink.release(action);
+    const action = down.get(e.code);
+    if (!action) return;
+    down.delete(e.code);
+    // Another key may still be holding the same action.
+    if (![...down.values()].includes(action)) sink.release(action);
   });
-  target.addEventListener('blur', () => hub.releaseAll());
+  target.addEventListener('blur', releaseAll);
+
+  return {
+    setEnabled(on) {
+      enabled = on;
+      if (!on) releaseAll();
+    },
+  };
 }
 
 // Standard-mapping gamepad: bumpers / triggers are the forward strokes, the

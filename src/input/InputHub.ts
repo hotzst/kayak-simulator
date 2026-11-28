@@ -1,7 +1,18 @@
 import type { Action, ActionFrame } from '../sim/actions';
 
 /** Things the player can ask of the game itself, as opposed to the kayak. */
-export type Command = 'reset' | 'pause' | 'step' | 'toggle_debug' | 'toggle_depth' | 'toggle_help';
+export const COMMANDS = [
+  'reset',
+  'pause',
+  'step',
+  'toggle_debug',
+  'toggle_depth',
+  'toggle_help',
+  'skip_intro',
+  'restart_intro',
+  'open_settings',
+] as const;
+export type Command = (typeof COMMANDS)[number];
 
 /**
  * What an input device is given to report into. A device only ever says

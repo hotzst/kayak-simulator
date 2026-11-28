@@ -1,14 +1,17 @@
 import Phaser from 'phaser';
-import { GameScene } from './game/GameScene';
+import { GameScene, type GameOptions } from './game/GameScene';
 import { loadBareRiver, loadLevel, loadLevelList, type LevelInfo, type LoadedLevel } from './game/levels';
 import { attachGamepad, attachKeyboard, attachOnScreenControls } from './input/devices';
+import { KeyBindings, learnKeyboardLayout } from './input/bindings';
 import { InputHub } from './input/InputHub';
+import { SettingsDialog } from './game/SettingsDialog';
 
 // URL parameters:
 //   (none)                             show the level menu
 //   ?level=<id>                        play a level from public/levels/levels.json
 //   ?river=<url of a river manifest>   play a bare river asset on its own course
 //   &debug=1                           start with the physics overlay on
+//   &intro=0                           go straight to the course, without the stroke introduction
 const query = new URLSearchParams(location.search);
 const status = document.getElementById('loading')!;
 
@@ -34,18 +37,43 @@ function showMenu(levels: LevelInfo[]): void {
   menu.querySelector('a')?.focus();
 }
 
+/** Browser storage, or null where it is blocked (private windows, some embeds). */
+function storage(): Storage | null {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
 function play(level: LoadedLevel): void {
+  const store = storage();
+  const bindings = new KeyBindings(store);
   const hub = new InputHub();
-  attachKeyboard(hub);
+  const keyboard = attachKeyboard(hub, bindings);
   attachGamepad(hub);
   attachOnScreenControls(hub, document.getElementById('ui')!);
+
+  // A level with an introduction always opens with it; skipping is one key.
+  const options: GameOptions = {
+    debug: query.has('debug'),
+    intro: level.intro && query.get('intro') !== '0',
+    onOpenSettings: () => settings.open(),
+  };
+  const scene = new GameScene(level.river, level.course, hub, bindings, options);
+  // While the dialog is open the game is paused and keys go to the dialog.
+  const settings = new SettingsDialog(bindings, (open) => {
+    keyboard.setEnabled(!open);
+    scene.setPaused(open);
+  });
+  document.getElementById('intro-button')!.hidden = !level.intro;
 
   new Phaser.Game({
     type: Phaser.AUTO,
     parent: 'game',
     backgroundColor: '#3d5230',
     scale: { mode: Phaser.Scale.RESIZE, width: '100%', height: '100%' },
-    scene: new GameScene(level.river, level.course, hub, query.has('debug')),
+    scene,
   });
   document.title = `${level.name} · Kayak Simulator`;
   status.remove();
@@ -53,6 +81,7 @@ function play(level: LoadedLevel): void {
 }
 
 async function start(): Promise<void> {
+  await learnKeyboardLayout();
   const riverUrl = query.get('river');
   if (riverUrl) return play(await loadBareRiver(riverUrl));
 

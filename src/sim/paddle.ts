@@ -23,6 +23,16 @@ export interface Stroke {
   sweep: number;
 }
 
+/** What a finished stroke was like. */
+export interface CompletedStroke {
+  side: Side;
+  direction: 1 | -1;
+  /** 0 = power stroke, 1 = full sweep. */
+  sweep: number;
+  /** Tempo it was paddled at, 1..maxTempo. */
+  rate: number;
+}
+
 /** Force the paddle puts on the hull during one step, in world coordinates. */
 export interface PaddleForce {
   /** Where the blade is, m. */
@@ -84,11 +94,17 @@ export class PaddleController {
   private buffered: Action | null = null;
   private bufferAge = 0;
   private lastSide: Side = 'right';
+  /** Number of strokes finished since the last reset. */
+  completed = 0;
+  /** The most recently finished stroke. */
+  last: CompletedStroke | null = null;
   /** Current paddling tempo, 1..maxTempo, from the rhythm of the presses. */
   tempo = 1;
   private sincePress = Infinity;
 
   reset(): void {
+    this.completed = 0;
+    this.last = null;
     this.tempo = 1;
     this.sincePress = Infinity;
     this.stroke = null;
@@ -132,6 +148,8 @@ export class PaddleController {
       else s.holding = false;
       s.sweep = smooth01((s.held - p.sweepHoldStart) / (p.sweepHoldFull - p.sweepHoldStart));
       if (s.progress >= 1) {
+        this.completed++;
+        this.last = { side: s.side, direction: s.direction, sweep: s.sweep, rate: s.rate };
         this.lastSide = s.side;
         this.stroke = null;
         this.recovery = p.strokeRecovery / s.rate;

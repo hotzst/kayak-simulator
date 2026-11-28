@@ -5,6 +5,7 @@
       "name": "Practice lake",
       "description": "Still water and a slalom course. Learn what the strokes do before a current gets involved.",
       "river": "../rivers/lake/river.json",
+      "intro": true,
       "course": {
         "start": { "position": [-66, -6], "heading_deg": 0 },
         "gates": [

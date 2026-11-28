@@ -32,7 +32,11 @@ Three parts that must stay independent; `src/game/GameScene.ts` is the only plac
 - `src/river/course.ts` — a course (start, gates, finish) and its JSON form. Courses are game content:
   levels in `public/levels/levels.json` (loaded by `src/game/levels.ts`) pair a river asset with a
   course; an asset may also suggest one. Gate and penalty rules are in `Simulation.ts`.
-- `src/input/` — devices translate keys/buttons/touches into actions via `InputHub`.
+- `src/input/` — devices translate keys/buttons/touches into actions via `InputHub`. Keyboard keys come
+  from `bindings.ts` (rebindable, stored in localStorage); on-screen text must take key names from the
+  bindings, never hard-code them.
+- `src/game/Tutorial.ts` — the stroke introduction (levels with `"intro": true`); it judges finished
+  strokes reported by the paddle controller while the simulation is in `practice` mode.
 - `src/render/` — everything drawn, derived from river data and simulation state. `space.ts` holds the
   only world (metres, y north) ↔ scene (pixels, y down) conversion.
 
