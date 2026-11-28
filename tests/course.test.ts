@@ -3,6 +3,7 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { parseCourse, type Course, type CourseJson } from '../src/river/course';
 import { loadRiver } from '../src/river/loadRiver';
+import { RiverAssetError } from '../src/river/reader';
 import { actionFrame, NO_INPUT, type Action } from '../src/sim/actions';
 import { GATE_PENALTY, SIM_DT, Simulation } from '../src/sim/Simulation';
 import { fsReader, run, TAP_STEPS, uniformRiver } from './helpers';
@@ -49,6 +50,8 @@ describe('course parsing', () => {
   });
 
   it('reports what is wrong with a bad course', () => {
+    expect(() => parseCourse({ ...straight, gates: {} as never })).toThrow(RiverAssetError);
+    expect(() => parseCourse({ ...straight, gates: [null] as never })).toThrow(/gate 1 must be an object/);
     expect(() => parseCourse({ ...straight, gates: [{ center: [0, 0], heading_deg: 0, width: 0 }] })).toThrow(/gate 1 width/);
     expect(() => parseCourse({ ...straight, finish: { a: [0, 0] } as never })).toThrow(/finish\.b/);
   });
@@ -152,6 +155,15 @@ describe('practice lake level', () => {
     if (step % period >= TAP_STEPS) return [];
     return [Math.floor(step / period) % 2 ? 'left_stroke' : 'right_stroke'];
   }
+
+  it('skipping the gates is slower than taking them', async () => {
+    const { course } = await load();
+    // Straight from the start to the finish line at an optimistic sprint...
+    const shortcut = Math.hypot(course.start.x + 58, course.start.y - 18) / 2;
+    // ...against a clean run by a paddler well ahead of the test autopilot.
+    const cleanRun = 120;
+    expect(shortcut + course.gates.length * GATE_PENALTY).toBeGreaterThan(cleanRun * 1.5);
+  });
 
   it('can be paddled clean through every gate', async () => {
     const { river, course } = await load();

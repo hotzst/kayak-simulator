@@ -226,7 +226,29 @@ describe('synthetic river run', () => {
     expect(Number.isFinite(k.x + k.y + k.heading + k.vx + k.vy + k.omega)).toBe(true);
     expect(k.x).toBeGreaterThan(x0 + 100);
     expect(Math.hypot(k.vx, k.vy)).toBeLessThan(8);
-    expect(sim.status).toBe('ready'); // the timer only starts with the first stroke
+    // The current carried it off the start, so the clock is running: drifting
+    // down to the finish before the first stroke does not buy a short time.
+    expect(sim.status).toBe('running');
+    expect(sim.time).toBeGreaterThan(170);
+  });
+
+  it('starts the clock with the first stroke or on leaving the start, whichever is first', async () => {
+    const river = await loadRiver(fsReader(SYNTHETIC_DIR));
+    const drift = new Simulation(river);
+    run(drift, 0.5);
+    expect(drift.status).toBe('ready');
+    while (drift.status === 'ready') drift.step(actionFrame());
+    const s = drift.course.start;
+    expect(Math.hypot(drift.kayak.x - s.x, drift.kayak.y - s.y)).toBeCloseTo(3, 1);
+
+    const paddled = new Simulation(river);
+    paddled.step(actionFrame(['left_stroke'], ['left_stroke']));
+    expect(paddled.status).toBe('running');
+
+    // On still water nothing starts it but a stroke.
+    const still = new Simulation(uniformRiver({}));
+    run(still, 60);
+    expect(still.status).toBe('ready');
   });
 
   it('can be paddled from start to finish', async () => {

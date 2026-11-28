@@ -10,7 +10,10 @@ export type RunStatus = 'ready' | 'running' | 'finished';
 export type GateStatus = 'pending' | 'passed' | 'missed';
 
 /** Seconds added to the result for every gate that was not passed. */
-export const GATE_PENALTY = 5;
+export const GATE_PENALTY = 20;
+
+/** Drifting this far from the start line starts the clock even without a stroke, m. */
+export const START_RADIUS = 3;
 
 /** Fixed simulation rate. Rendering interpolates between steps. */
 export const SIM_DT = 1 / 120;
@@ -33,7 +36,11 @@ export class Simulation {
   readonly contacts: Contact[] = [];
 
   status: RunStatus = 'ready';
-  /** Paddling time in seconds; starts with the first stroke, stops at the finish. */
+  /**
+   * Run time in seconds. The clock starts with the first stroke, or when the
+   * boat has left the start (a current would otherwise carry it down the
+   * course for free), and stops at the finish.
+   */
   time = 0;
   /**
    * Free paddling: while set, strokes do not start the run, so there is no
@@ -90,7 +97,12 @@ export class Simulation {
     copyKayak(k, this.previous);
 
     const paddle = this.paddle.update(dt, input, k, this.river, this.params);
-    if (this.status === 'ready' && this.paddle.stroke && !this.practice) this.status = 'running';
+    if (this.status === 'ready' && !this.practice) {
+      const s = this.course.start;
+      const dx = k.x - s.x;
+      const dy = k.y - s.y;
+      if (this.paddle.stroke || dx * dx + dy * dy > START_RADIUS * START_RADIUS) this.status = 'running';
+    }
 
     stepKayak(k, paddle, this.river, this.params, dt, this.telemetry);
     resolveObstacleCollisions(k, this.params, this.river.obstacles, this.contacts);

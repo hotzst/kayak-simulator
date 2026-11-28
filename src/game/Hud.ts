@@ -5,8 +5,10 @@ import type { TutorialView } from './Tutorial';
 const el = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 
 export function formatTime(seconds: number): string {
-  const m = Math.floor(seconds / 60);
-  const s = seconds - m * 60;
+  // Round first, so 59.996 s reads 1:00.00 and never 0:60.00.
+  const hundredths = Math.round(seconds * 100);
+  const m = Math.floor(hundredths / 6000);
+  const s = (hundredths - m * 6000) / 100;
   return `${m}:${s < 10 ? '0' : ''}${s.toFixed(2)}`;
 }
 

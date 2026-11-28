@@ -52,7 +52,9 @@ export function parseCourse(json: CourseJson, where = 'course'): Course {
   const start = vec(json.start?.position, 'start.position');
   const heading = (num(json.start?.heading_deg, 'start.heading_deg') * Math.PI) / 180;
 
+  if (json.gates !== undefined && !Array.isArray(json.gates)) fail('gates must be an array');
   const gates = (json.gates ?? []).map((g, i): Gate => {
+    if (!g || typeof g !== 'object') return fail(`gate ${i + 1} must be an object`);
     if ('center' in g) {
       const c = vec(g.center, `gate ${i + 1} center`);
       const h = (num(g.heading_deg, `gate ${i + 1} heading_deg`) * Math.PI) / 180;

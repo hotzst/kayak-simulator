@@ -64,7 +64,7 @@ function play(level: LoadedLevel): void {
   // While the dialog is open the game is paused and keys go to the dialog.
   const settings = new SettingsDialog(bindings, (open) => {
     keyboard.setEnabled(!open);
-    scene.setPaused(open);
+    scene.setSuspended(open);
   });
   document.getElementById('intro-button')!.hidden = !level.intro;
 

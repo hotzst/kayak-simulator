@@ -8,6 +8,13 @@ import type { Command } from './InputHub';
 /** Anything a key can be bound to. */
 export type Control = Action | Command;
 
+/**
+ * Ctrl, Alt and the system (Windows / Command) key cannot be bound: on their
+ * own they open menus, and held down they turn other keys into browser
+ * shortcuts, which the game must leave alone.
+ */
+export const isBindable = (code: string): boolean => code !== '' && !/^(Control|Alt|Meta|OS)/.test(code);
+
 /** Up to this many keys per control. */
 export const SLOTS = 2;
 
@@ -50,7 +57,9 @@ export class KeyBindings {
         // Only the controls that were saved; ones added since keep their default.
         for (const control of CONTROLS) {
           const codes = saved[control];
-          if (Array.isArray(codes)) this.keys.set(control, codes.filter((c) => typeof c === 'string').slice(0, SLOTS));
+          if (Array.isArray(codes)) {
+            this.keys.set(control, codes.filter((c) => typeof c === 'string' && isBindable(c)).slice(0, SLOTS));
+          }
         }
       }
     } catch {
@@ -70,9 +79,11 @@ export class KeyBindings {
 
   /**
    * Binds `code` to slot `slot` of `control`. A key does one thing only: it
-   * is taken away from whatever it was bound to before.
+   * is taken away from whatever it was bound to before. Returns false, and
+   * changes nothing, for a key that cannot be bound.
    */
-  set(control: Control, slot: number, code: string): void {
+  set(control: Control, slot: number, code: string): boolean {
+    if (!isBindable(code)) return false;
     for (const [other, codes] of this.keys) {
       if (codes.includes(code))
         this.keys.set(
@@ -84,6 +95,7 @@ export class KeyBindings {
     codes[Math.min(slot, codes.length)] = code;
     this.keys.set(control, codes.slice(0, SLOTS));
     this.changed();
+    return true;
   }
 
   clear(control: Control, slot: number): void {

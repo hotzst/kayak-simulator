@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import type { KeyBindings } from '../input/bindings';
+import type { Control, KeyBindings } from '../input/bindings';
 import type { InputHub } from '../input/InputHub';
 import { CameraRig } from '../render/CameraRig';
 import { CourseView } from '../render/CourseView';
@@ -43,6 +43,9 @@ export class GameScene extends Phaser.Scene {
 
   private accumulator = 0;
   private paused = false;
+  /** Halted from outside (a dialog is open); independent of the player's pause. */
+  private suspended = false;
+  private wasHalted = false;
   /** The introduction, while it is running. */
   private tutorial: Tutorial | null = null;
   private stepRequested = false;
@@ -80,6 +83,8 @@ export class GameScene extends Phaser.Scene {
     this.input.on('wheel', (_p: unknown, _o: unknown, _dx: number, dy: number) => this.rig.zoomBy(dy > 0 ? 1.1 : 1 / 1.1));
 
     this.hub.onCommand((command) => {
+      // Nothing behind an open dialog reacts, whichever device asked.
+      if (this.suspended) return;
       switch (command) {
         case 'reset':
           this.restart();
@@ -128,10 +133,17 @@ export class GameScene extends Phaser.Scene {
     const sim = this.sim;
 
     this.hub.poll();
-    if (this.paused) {
-      if (this.stepRequested) {
+    const halted = this.paused || this.suspended;
+    // Coming back from a halt, keys that are still down do not count until
+    // they have been let go: nothing typed in the meantime leaks into the run.
+    if (this.wasHalted && !halted) this.hub.discard();
+    this.wasHalted = halted;
+    if (halted) {
+      if (this.stepRequested && !this.suspended) {
         sim.step(this.hub.consume());
         this.accumulator = 0;
+      } else {
+        this.hub.dropPresses();
       }
     } else {
       this.accumulator += frameDt;
@@ -143,7 +155,7 @@ export class GameScene extends Phaser.Scene {
     this.stepRequested = false;
 
     // Draw the state between the last two physics steps.
-    const a = this.paused ? 1 : this.accumulator / SIM_DT;
+    const a = halted ? 1 : this.accumulator / SIM_DT;
     const k = sim.kayak;
     const p = sim.previous;
     const x = p.x + (k.x - p.x) * a;
@@ -151,7 +163,7 @@ export class GameScene extends Phaser.Scene {
     const heading = p.heading + Phaser.Math.Angle.Wrap(k.heading - p.heading) * a;
 
     const view = this.rig.update(frameDt, x, y, k.vx, k.vy, heading);
-    this.particles.update(this.paused ? 0 : frameDt, view);
+    this.particles.update(halted ? 0 : frameDt, view);
     this.kayakView.update(x, y, heading, sim.paddle.stroke, sim.paddle.phase());
     this.debug.update(view, this.cameras.main.zoom, x, y, heading);
     this.courseView.update(sim.gates, sim.nextGate);
@@ -172,9 +184,12 @@ export class GameScene extends Phaser.Scene {
       .setDepth(0);
   }
 
-  /** Pause or resume from outside, e.g. while a dialog is open. */
-  setPaused(on: boolean): void {
-    this.paused = on;
+  /**
+   * Halt or release the game from outside, e.g. while a dialog is open. This
+   * is separate from the player's own pause, which is left as it was.
+   */
+  setSuspended(on: boolean): void {
+    this.suspended = on;
   }
 
   /** Free paddling with the lessons on screen: no timer, and no course to be seen. */
@@ -196,6 +211,8 @@ export class GameScene extends Phaser.Scene {
 
   private restart(): void {
     this.sim.reset();
+    // A key still down from before must not paddle the fresh run.
+    this.hub.discard();
     this.accumulator = 0;
     this.rig.snap(this.sim.kayak.heading);
   }
@@ -249,7 +266,12 @@ export class GameScene extends Phaser.Scene {
       'white heading            pink  paddle force (100 N = 1 m)',
       'green hull circles       red   obstacle outlines',
       'yellow river boundaries  light blue  current field',
-      'G overlay  H depth map  P pause  . step  R reset  wheel zoom',
+      ['toggle_debug overlay', 'toggle_depth depth map', 'pause pause', 'step step', 'reset reset']
+        .map((entry) => {
+          const [control, name] = entry.split(/ (.*)/) as [Control, string];
+          return `${this.bindings.label(control)} ${name}`;
+        })
+        .join('  ') + '  wheel zoom',
     ].join('\n');
   }
 }

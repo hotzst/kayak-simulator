@@ -118,7 +118,13 @@ export async function loadV0(manifest: RiverAssetManifestV0, reader: AssetReader
     for (let i = 0; i < cells; i++) surface[i] = bed[i] + depth[i];
   }
 
-  const obstacles: Obstacle[] = (manifest.obstacles ?? []).map((o, i) => {
+  const list = <T>(value: T[] | undefined, name: string): T[] => {
+    if (value === undefined) return [];
+    return Array.isArray(value) ? value : fail(`"${name}" must be an array`);
+  };
+
+  const obstacles: Obstacle[] = list(manifest.obstacles, 'obstacles').map((o, i) => {
+    if (!o || typeof o !== 'object') fail(`obstacle ${i} must be an object`);
     let shape: ObstacleShape;
     if (o.shape?.type === 'circle') {
       const c = vec(o.shape.center, `obstacle ${i} center`);
@@ -134,10 +140,12 @@ export async function loadV0(manifest: RiverAssetManifestV0, reader: AssetReader
   });
 
   const sides = ['left', 'right', 'island', 'shore'];
-  const boundaries: Boundary[] = (manifest.boundaries ?? []).map((b, i) => ({
-    id: b.id ?? `boundary-${i}`,
-    side: (sides.includes(b.side ?? '') ? b.side : 'unknown') as Boundary['side'],
-    points: b.points.map((p) => vec(p, `boundary ${i} point`)),
+  const boundaries: Boundary[] = list(manifest.boundaries, 'boundaries').map((b, i) => ({
+    id: b?.id ?? `boundary-${i}`,
+    side: (sides.includes(b?.side ?? '') ? b.side : 'unknown') as Boundary['side'],
+    points: (Array.isArray(b?.points) ? b.points : fail(`boundary ${i}: "points" must be an array`)).map((p) =>
+      vec(p, `boundary ${i} point`),
+    ),
   }));
 
   return {

@@ -16,6 +16,8 @@ interface Lesson {
    * string = does not count, with this hint for the player.
    */
   judge(stroke: CompletedStroke, previous: CompletedStroke | null): boolean | 'restart' | string;
+  /** If set, each side counts once only: the lesson needs good strokes on both. */
+  bothSides?: boolean;
 }
 
 const TAP = 0.25; // sweep below this is a power stroke
@@ -73,10 +75,8 @@ const LESSONS: Lesson[] = [
     title: 'Reverse strokes',
     text: 'Tap {left_reverse} or {right_reverse} to paddle backwards; hold them for a reverse sweep. A reverse sweep on one side and a forward sweep on the other spins the boat on the spot. Do one on each side.',
     goal: 2,
-    judge: (s, prev) => {
-      if (s.direction !== -1) return false;
-      return prev && prev.direction === -1 && prev.side === s.side ? 'Good. Now the other side.' : true;
-    },
+    bothSides: true,
+    judge: (s) => s.direction === -1,
   },
 ];
 
@@ -99,6 +99,8 @@ export class Tutorial {
   private hint = '';
   private seen: number;
   private previous: CompletedStroke | null = null;
+  /** Sides already counted in a `bothSides` lesson. */
+  private readonly sides = new Set<string>();
 
   constructor(paddle: PaddleController) {
     this.seen = paddle.completed;
@@ -122,15 +124,20 @@ export class Tutorial {
     const verdict = lesson.judge(stroke, this.previous);
     this.previous = stroke;
 
-    if (verdict === true) {
+    if (verdict === true && lesson.bothSides && this.sides.has(stroke.side)) {
+      this.hint = 'Good. Now the other side.';
+    } else if (verdict === true) {
       this.hint = '';
+      this.sides.add(stroke.side);
       if (++this.progress >= lesson.goal) {
         this.index++;
         this.progress = 0;
         this.previous = null;
+        this.sides.clear();
       }
     } else if (verdict === 'restart') {
       this.progress = 1; // this stroke starts the new run
+      this.sides.clear();
       this.hint = 'Same side twice. Keep alternating.';
     } else if (typeof verdict === 'string') {
       this.hint = verdict;

@@ -49,7 +49,7 @@ Pages → Source: **GitHub Actions**. The game is then served at `https://hotzst
 | Zoom | mouse wheel | | |
 
 The keys above are the defaults. The **Keys** dialog rebinds any of them (two keys per function); the
-choice is remembered in the browser. Keys are bound by position, and shown as they are labelled on your
+choice is remembered in the browser. Ctrl, Alt and the system key cannot be bound. Keys are bound by position, and shown as they are labelled on your
 keyboard layout. Gamepad buttons are fixed for now.
 
 How long you keep the key down shapes the stroke. A **tap** is a power stroke
@@ -57,7 +57,8 @@ close to the hull: mostly forward drive, a few degrees of turn. **Holding** the 
 a wide sweep: mostly turn (a left sweep turns the boat right). Alternate taps to paddle straight; keep a
 key down to keep sweeping on that side. **Tapping faster** speeds the strokes up (to a limit) and makes
 the boat faster: an easy rhythm cruises at about 5 km/h, a sprint reaches about 7 km/h. The timer starts
-with your first stroke and stops at the finish line.
+with your first stroke, or as soon as the current has carried you 3 m from the start, and stops at the
+finish line.
 
 The practice lake opens with an **introduction**: seven short exercises (power strokes, paddling straight,
 sweeps, sprinting, reverse strokes), each ticked off by paddling it on open water: the gates only appear
@@ -66,7 +67,7 @@ time the level is opened; the **Intro** button replays it, and `&intro=0` in the
 
 On a slalom course, pass the numbered gates in order with the red buoy on your left and the green one on
 your right. Going through a later gate first, or finishing with gates open, counts the skipped ones as
-missed at 5 s each. The arrow at the top points at the next gate.
+missed at 20 s each. The arrow at the top points at the next gate.
 
 ## How it is put together
 

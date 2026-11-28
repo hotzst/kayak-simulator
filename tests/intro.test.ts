@@ -91,6 +91,25 @@ describe('stroke introduction', () => {
     expect(t.view!.hint).toMatch(/alternating/);
   });
 
+  it('wants a reverse stroke on each side, whatever is paddled in between', () => {
+    const { sim, tutorial: t } = setup();
+    for (let i = 0; i < 40 && t.view!.number < 7; i++) {
+      // Whatever gets through the first six lessons quickly.
+      const n = t.view!.number;
+      if (n === 4 || n === 5) sweep(sim, t, n === 4 ? 'right_stroke' : 'left_stroke');
+      else tap(sim, t, n === 1 ? 'right_stroke' : n === 2 ? 'left_stroke' : i % 2 ? 'right_stroke' : 'left_stroke', n === 6 ? 0.45 : 0.9);
+    }
+    expect(t.view!.title).toMatch(/Reverse/);
+    tap(sim, t, 'left_reverse');
+    expect(t.view!.progress).toBe(1);
+    tap(sim, t, 'left_stroke'); // a forward stroke in between changes nothing
+    tap(sim, t, 'left_reverse');
+    expect(t.view!.progress).toBe(1);
+    expect(t.view!.hint).toMatch(/other side/);
+    tap(sim, t, 'right_reverse');
+    expect(t.done).toBe(true);
+  });
+
   it('can be skipped, and survives the kayak being reset', () => {
     const { sim, tutorial: t } = setup();
     tap(sim, t, 'right_stroke');
@@ -193,6 +212,19 @@ describe('key bindings', () => {
     });
     blocked.set('left_stroke', 0, 'KeyJ');
     expect(blocked.controlFor('KeyJ')).toBe('left_stroke');
+  });
+
+  it('refuse Ctrl, Alt and the system key, also when they come from saved data', () => {
+    const b = new KeyBindings();
+    for (const code of ['ControlLeft', 'AltRight', 'MetaLeft', 'OSRight', '']) {
+      expect(b.set('left_stroke', 0, code)).toBe(false);
+    }
+    expect(b.isDefault).toBe(true);
+    expect(b.set('left_stroke', 0, 'ShiftLeft')).toBe(true);
+
+    const store = fakeStore();
+    store.data.set('kayak.keys.v1', JSON.stringify({ left_stroke: ['ControlLeft', 'KeyJ'] }));
+    expect(new KeyBindings(store).get('left_stroke')).toEqual(['KeyJ']);
   });
 
   it('name keys by what they print on the keyboard in use', () => {

@@ -37,6 +37,10 @@ export interface PolledSource {
 export class InputHub {
   private readonly holds = new Map<Action, Set<string>>();
   private readonly held = new Set<Action>();
+  /** Held actions whose press the game chose to ignore; they count again once released. */
+  private readonly stale = new Set<Action>();
+  /** What the simulation sees as held: `held` without `stale`. */
+  private readonly live = new Set<Action>();
   private pressed = new Set<Action>();
   private readonly none: ReadonlySet<Action> = new Set();
   private readonly polled: PolledSource[] = [];
@@ -51,12 +55,18 @@ export class InputHub {
         if (by.has(id)) return; // key auto-repeat etc.
         by.add(id);
         this.held.add(action);
+        this.stale.delete(action);
+        this.live.add(action);
         this.pressed.add(action);
       },
       release: (action) => {
         const by = this.holds.get(action);
         if (!by?.delete(id)) return;
-        if (by.size === 0) this.held.delete(action);
+        if (by.size === 0) {
+          this.held.delete(action);
+          this.stale.delete(action);
+          this.live.delete(action);
+        }
       },
       command: (command) => {
         for (const l of this.listeners) l(command);
@@ -84,12 +94,32 @@ export class InputHub {
   consume(): ActionFrame {
     const pressed = this.pressed.size ? this.pressed : this.none;
     if (this.pressed.size) this.pressed = new Set();
-    return { held: this.held, pressed };
+    return { held: this.live, pressed };
+  }
+
+  /** Forget presses that have not been consumed, e.g. keys tapped while paused. */
+  dropPresses(): void {
+    this.pressed.clear();
+  }
+
+  /**
+   * Start from a clean slate: unconsumed presses are forgotten and anything
+   * held right now is ignored until it has been let go and pressed again.
+   * For moments when a key that is still down must not carry over, such as a
+   * reset or resuming from pause.
+   */
+  discard(): void {
+    this.pressed.clear();
+    for (const action of this.held) this.stale.add(action);
+    this.live.clear();
   }
 
   /** Let go of everything, e.g. when the window loses focus. */
   releaseAll(): void {
     this.holds.clear();
     this.held.clear();
+    this.stale.clear();
+    this.live.clear();
+    this.pressed.clear();
   }
 }

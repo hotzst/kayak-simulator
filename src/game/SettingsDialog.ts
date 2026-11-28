@@ -1,4 +1,4 @@
-import { keyLabel, noteKey, SLOTS, type Control, type KeyBindings } from '../input/bindings';
+import { isBindable, keyLabel, noteKey, SLOTS, type Control, type KeyBindings } from '../input/bindings';
 
 const SECTIONS: { title: string; rows: [Control, string][] }[] = [
   {
@@ -32,6 +32,7 @@ const SECTIONS: { title: string; rows: [Control, string][] }[] = [
 export class SettingsDialog {
   private readonly dialog: HTMLDialogElement;
   private readonly list: HTMLElement;
+  private readonly note: HTMLElement;
   /** The slot waiting for a key press, if any. */
   private capturing: { control: Control; slot: number } | null = null;
 
@@ -45,6 +46,7 @@ export class SettingsDialog {
   ) {
     this.dialog = document.getElementById('settings') as HTMLDialogElement;
     this.list = this.dialog.querySelector('.bindings')!;
+    this.note = this.dialog.querySelector('.note')!;
 
     this.dialog.querySelector('[data-do="defaults"]')!.addEventListener('click', () => {
       this.capturing = null;
@@ -85,6 +87,11 @@ export class SettingsDialog {
     if (!c || e.code === 'Escape') return;
     e.preventDefault();
     e.stopPropagation();
+    if (!isBindable(e.code) && e.code !== '') {
+      // Keep waiting for a key that can be used.
+      this.note.textContent = 'Ctrl, Alt and the system key cannot be used. Press another key.';
+      return;
+    }
     this.capturing = null;
     if (e.code === 'Backspace' || e.code === 'Delete') {
       this.bindings.clear(c.control, c.slot);
@@ -97,6 +104,7 @@ export class SettingsDialog {
 
   private render(): void {
     const c = this.capturing;
+    this.note.textContent = '';
     this.list.replaceChildren();
     for (const section of SECTIONS) {
       const heading = document.createElement('h3');

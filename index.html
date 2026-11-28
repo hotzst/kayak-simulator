@@ -263,10 +263,16 @@
         color: #ffe27a;
         font-weight: 400;
       }
+      dialog .note {
+        min-height: 1.4em;
+        margin: 10px 0 0;
+        color: #ffe27a;
+        opacity: 1;
+      }
       dialog .actions {
         display: flex;
         justify-content: space-between;
-        margin-top: 18px;
+        margin-top: 8px;
       }
       #banner {
         top: 14%;
@@ -378,6 +384,7 @@
       <h2>Key bindings</h2>
       <p>Click a key, then press the key that should replace it. <kbd>Backspace</kbd> clears it, <kbd>Esc</kbd> cancels.</p>
       <div class="bindings"></div>
+      <p class="note" role="status"></p>
       <div class="actions">
         <button type="button" data-do="defaults">Reset to defaults</button>
         <button type="button" data-do="close">Done</button>

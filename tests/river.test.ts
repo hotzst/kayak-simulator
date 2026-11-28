@@ -62,5 +62,16 @@ describe('river asset loading', () => {
     await expect(loadRiver(withManifest((m) => (m.version = 99)))).rejects.toThrow(RiverAssetError);
     await expect(loadRiver(withManifest((m) => (m.grid.width += 1)))).rejects.toThrow(/expected \d+/);
     await expect(loadRiver(withManifest((m) => delete m.layers.velocity_x))).rejects.toThrow(/velocity_x/);
+    // Wrong shapes are reported as asset errors, not as a crash inside the loader.
+    for (const patch of [
+      (m: any) => (m.obstacles = {}),
+      (m: any) => (m.obstacles = [null]),
+      (m: any) => (m.boundaries = 'none'),
+      (m: any) => (m.boundaries = [{ id: 'x' }]),
+      (m: any) => (m.boundaries = [null]),
+      (m: any) => (m.course.gates = 3),
+    ]) {
+      await expect(loadRiver(withManifest(patch))).rejects.toThrow(RiverAssetError);
+    }
   });
 });
