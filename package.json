@@ -5,14 +5,14 @@
   "license": "MIT",
   "type": "module",
   "scripts": {
-    "gen:river": "node tools/generate-synthetic-river.mjs",
-    "predev": "npm run gen:river",
+    "gen:assets": "node tools/generate-synthetic-river.mjs && node tools/generate-lake.mjs",
+    "predev": "npm run gen:assets",
     "dev": "vite",
-    "prebuild": "npm run gen:river",
+    "prebuild": "npm run gen:assets",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "pretest": "npm run gen:river",
+    "pretest": "npm run gen:assets",
     "test": "vitest run"
   },
   "dependencies": {

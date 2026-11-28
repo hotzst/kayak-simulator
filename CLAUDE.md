@@ -10,13 +10,13 @@ Vitest. Physics and river sampling are plain TypeScript with no Phaser or DOM de
 ## Commands
 
 ```sh
-npm run dev          # dev server (regenerates the synthetic river first)
+npm run dev          # dev server (regenerates the synthetic assets first)
 npm test             # all tests
 npx vitest run -t "left stroke"      # single test by name
 npx vitest run tests/river.test.ts   # single file
 npm run typecheck    # tsc --noEmit (there is no separate linter)
 npm run build        # typecheck + production build
-npm run gen:river    # regenerate public/rivers/synthetic-test (gitignored)
+npm run gen:assets   # regenerate public/rivers/{synthetic-test,lake} (gitignored)
 ```
 
 ## Architecture
@@ -29,6 +29,9 @@ Three parts that must stay independent; `src/game/GameScene.ts` is the only plac
 - `src/sim/` — fixed-step simulation at 120 Hz (`Simulation.ts`): paddle strokes (`paddle.ts`), hull
   forces (`kayakPhysics.ts`), obstacle collisions (`collision.ts`). Tuning constants: `params.ts`.
   No rendering, no input devices; it consumes `ActionFrame`s (`actions.ts`).
+- `src/river/course.ts` — a course (start, gates, finish) and its JSON form. Courses are game content:
+  levels in `public/levels/levels.json` (loaded by `src/game/levels.ts`) pair a river asset with a
+  course; an asset may also suggest one. Gate and penalty rules are in `Simulation.ts`.
 - `src/input/` — devices translate keys/buttons/touches into actions via `InputHub`.
 - `src/render/` — everything drawn, derived from river data and simulation state. `space.ts` holds the
   only world (metres, y north) ↔ scene (pixels, y down) conversion.
@@ -50,6 +53,7 @@ reconstruction or hydraulic simulation code.
 
 As of 2026-11-28 that repository is still a stub with no defined output. The game therefore reads a
 **provisional** format, v0, specified in `docs/river-asset-format.md` and produced for development by
-`tools/generate-synthetic-river.mjs` (a deliberately standalone script that shares no code with `src/`).
+`tools/generate-synthetic-river.mjs` and `tools/generate-lake.mjs` (deliberately standalone scripts that
+share no code with `src/`).
 Treat v0 as a placeholder: check the upstream repository before relying on it, and support a real
 format by adding an adapter next to `format/v0.ts` rather than changing the game.

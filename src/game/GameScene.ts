@@ -1,13 +1,14 @@
 import Phaser from 'phaser';
 import type { InputHub } from '../input/InputHub';
 import { CameraRig } from '../render/CameraRig';
+import { CourseView } from '../render/CourseView';
 import { DebugOverlay } from '../render/DebugOverlay';
 import { FlowParticles } from '../render/FlowParticles';
 import { KayakView } from '../render/KayakView';
 import { bakeDepthCanvas, bakeRiverCanvas, textureScale } from '../render/riverTexture';
 import { PPM, sx, sy, type WorldRect } from '../render/space';
 import { wetnessField, whitewaterField } from '../render/waterFields';
-import type { River } from '../river/types';
+import type { Course, River } from '../river/types';
 import { SIM_DT, Simulation } from '../sim/Simulation';
 import { Hud } from './Hud';
 
@@ -24,6 +25,7 @@ export class GameScene extends Phaser.Scene {
   private rig!: CameraRig;
   private particles!: FlowParticles;
   private kayakView!: KayakView;
+  private courseView!: CourseView;
   private debug!: DebugOverlay;
   private riverImage!: Phaser.GameObjects.Image;
   private depthImage: Phaser.GameObjects.Image | null = null;
@@ -36,6 +38,7 @@ export class GameScene extends Phaser.Scene {
 
   constructor(
     private readonly river: River,
+    private readonly course: Course,
     private readonly hub: InputHub,
     private readonly startInDebug: boolean,
   ) {
@@ -44,7 +47,7 @@ export class GameScene extends Phaser.Scene {
 
   create(): void {
     const river = this.river;
-    this.sim = new Simulation(river);
+    this.sim = new Simulation(river, this.course);
     this.hud = new Hud();
 
     // Static river picture, baked once from the asset.
@@ -52,7 +55,7 @@ export class GameScene extends Phaser.Scene {
     const scale = textureScale(river);
     this.textures.addCanvas('river', bakeRiverCanvas(river, foam, wetnessField(river), scale));
     this.riverImage = this.placeRiverImage('river', scale);
-    this.drawCourse();
+    this.courseView = new CourseView(this, this.course);
 
     this.particles = new FlowParticles(this, river, foam);
     this.kayakView = new KayakView(this);
@@ -129,7 +132,8 @@ export class GameScene extends Phaser.Scene {
     this.particles.update(this.paused ? 0 : frameDt, view);
     this.kayakView.update(x, y, heading, sim.paddle.stroke, sim.paddle.phase());
     this.debug.update(view, this.cameras.main.zoom, x, y, heading);
-    this.hud.update(sim, this.paused);
+    this.courseView.update(sim.gates, sim.nextGate);
+    this.hud.update(sim, this.paused, x, y);
     if (this.debug.visible) this.hud.setDebugText(this.debugText(view));
   }
 
@@ -140,28 +144,6 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0, 0)
       .setScale(PPM / texturePpm)
       .setDepth(0);
-  }
-
-  private drawCourse(): void {
-    const { a, b } = this.river.course.finish;
-    const g = this.add.graphics().setDepth(2);
-    // Checkered finish line: alternating light and dark dashes.
-    const n = Math.max(2, Math.round(Math.hypot(b.x - a.x, b.y - a.y) / 1.5));
-    for (let i = 0; i < n; i++) {
-      g.lineStyle(6, i % 2 ? 0x1c1c1c : 0xffffff, 0.8);
-      g.lineBetween(
-        sx(a.x + ((b.x - a.x) * i) / n),
-        sy(a.y + ((b.y - a.y) * i) / n),
-        sx(a.x + ((b.x - a.x) * (i + 1)) / n),
-        sy(a.y + ((b.y - a.y) * (i + 1)) / n),
-      );
-    }
-    for (const post of [a, b]) {
-      g.fillStyle(0xd23a2a, 1);
-      g.fillCircle(sx(post.x), sy(post.y), 0.6 * PPM);
-      g.lineStyle(2, 0xffffff, 1);
-      g.strokeCircle(sx(post.x), sy(post.y), 0.6 * PPM);
-    }
   }
 
   private setDebug(on: boolean): void {
@@ -206,6 +188,7 @@ export class GameScene extends Phaser.Scene {
       `depth      ${f(t.depth)} m   min under hull ${f(t.minDepth)} m${t.grounded ? '   GROUNDED' : ''}`,
       `stroke     ${stroke ? `${stroke.side} ${stroke.direction > 0 ? 'forward' : 'reverse'} ${f(force ? Math.hypot(force.fx, force.fy) : 0, 0)} N   sweep ${f(stroke.sweep * 100, 0)} %   tempo ${stroke.rate.toFixed(2)}` : '-'}`,
       `contacts   ${sim.contacts.map((ct) => ct.obstacleId).join(', ') || '-'}`,
+      `gates      ${sim.gates.map((g) => (g === 'passed' ? 'o' : g === 'missed' ? 'x' : '.')).join('') || '-'}   next ${sim.nextGate + 1}   penalty ${sim.penalty} s`,
       `view       ${(view.maxX - view.minX).toFixed(0)} x ${(view.maxY - view.minY).toFixed(0)} m`,
       '',
       'cyan  kayak velocity     blue  current at kayak',

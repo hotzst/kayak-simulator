@@ -78,16 +78,80 @@
         cursor: pointer;
         -webkit-tap-highlight-color: transparent;
       }
-      #buttons button {
+      #buttons button,
+      #buttons a {
         background: rgba(12, 28, 34, 0.62);
         border-radius: 10px;
         padding: 8px 12px;
+        color: inherit;
+        text-decoration: none;
       }
+      #buttons a:hover,
       #buttons button:hover {
         background: rgba(12, 28, 34, 0.85);
       }
+      #gates {
+        margin-top: 4px;
+        font-variant-numeric: tabular-nums;
+      }
+      .penalty {
+        color: #ffb0a4;
+      }
+      #pointer {
+        top: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        white-space: nowrap;
+        font-variant-numeric: tabular-nums;
+      }
+      #pointer-arrow {
+        display: inline-block;
+        font-size: 20px;
+        line-height: 1;
+        color: #ffe27a;
+      }
+      #menu {
+        position: fixed;
+        inset: 0;
+        display: grid;
+        place-content: center;
+        gap: 14px;
+        padding: 24px;
+        user-select: none;
+      }
+      #menu h1 {
+        margin: 0 0 6px;
+        font-size: 30px;
+        text-align: center;
+      }
+      #menu a {
+        display: block;
+        max-width: 440px;
+        padding: 16px 20px;
+        border-radius: 12px;
+        background: rgba(12, 28, 34, 0.62);
+        color: inherit;
+        text-decoration: none;
+        border: 2px solid transparent;
+      }
+      #menu a:hover,
+      #menu a:focus-visible {
+        border-color: #ffe27a;
+        outline: none;
+      }
+      #menu a strong {
+        display: block;
+        font-size: 19px;
+        margin-bottom: 2px;
+      }
+      #menu a span {
+        opacity: 0.85;
+      }
       #banner {
-        top: 12%;
+        top: 14%;
         left: 50%;
         transform: translateX(-50%);
         font-size: 26px;
@@ -116,7 +180,7 @@
         padding: 1px 5px;
       }
       #debug-panel {
-        top: 86px;
+        top: 112px;
         left: 12px;
         margin: 0;
         font: 12px/1.45 ui-monospace, Menlo, Consolas, monospace;
@@ -163,13 +227,17 @@
   </head>
   <body>
     <div id="game"></div>
-    <div id="loading">Loading river&hellip;</div>
+    <div id="loading">Loading&hellip;</div>
+    <nav id="menu" hidden></nav>
     <div id="ui" hidden>
       <div id="readout" class="panel">
         <div id="timer">0:00.00</div>
         <div id="speed">0.0 km/h</div>
+        <div id="gates" hidden></div>
       </div>
+      <div id="pointer" class="panel" hidden><span id="pointer-arrow">&#10148;</span><span id="pointer-text"></span></div>
       <div id="buttons">
+        <a id="levels-link" href="./" title="Choose another level">Levels</a>
         <button data-command="reset" title="Reset (R)">Reset</button>
         <button data-command="pause" title="Pause (P)">Pause</button>
         <button data-command="toggle_debug" title="Physics overlay (G)">Debug</button>

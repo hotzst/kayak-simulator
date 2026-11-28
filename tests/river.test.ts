@@ -11,7 +11,8 @@ describe('river asset loading', () => {
     expect(river.obstacles.some((o) => o.kind === 'bridge_pier' && o.shape.type === 'polygon')).toBe(true);
     expect(river.boundaries.map((b) => b.side).sort()).toEqual(['left', 'right']);
 
-    const { x, y, heading } = river.course.start;
+    const course = river.course!;
+    const { x, y, heading } = course.start;
     const s = river.sample(x, y, newSample());
     expect(s.depth).toBeGreaterThan(1);
     expect(s.surface).toBeCloseTo(s.bed + s.depth, 3);
@@ -19,7 +20,7 @@ describe('river asset loading', () => {
     // At the start the water runs the way the kayak points.
     expect(Math.abs(river.flowDirection(x, y) - heading)).toBeLessThan(0.1);
     // The river drops towards the finish.
-    const f = river.course.finish;
+    const f = course.finish;
     expect(river.surfaceElevation((f.a.x + f.b.x) / 2, (f.a.y + f.b.y) / 2)).toBeLessThan(s.surface - 1);
     // Obstacles stand in dry cells.
     const o = river.obstacles[0].bounds;
@@ -28,7 +29,7 @@ describe('river asset loading', () => {
 
   it('interpolates without jumps between cells', async () => {
     const river = await loadRiver(fsReader(SYNTHETIC_DIR));
-    const { x, y } = river.course.start;
+    const { x, y } = river.course!.start;
     const a = newSample();
     const b = newSample();
     const step = 0.01;

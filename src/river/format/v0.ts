@@ -4,6 +4,7 @@
 // generator settles on a real format, add a sibling adapter that produces the
 // same `RiverData` and register it in ../loadRiver.ts.
 
+import { parseCourse, type CourseJson } from '../course';
 import type { Boundary, Obstacle, ObstacleShape, RiverData, Vec2 } from '../types';
 import { RiverAssetError, type AssetReader } from '../reader';
 
@@ -37,10 +38,8 @@ export interface RiverAssetManifestV0 {
       | { type: 'circle'; center: Pair; radius: number }
       | { type: 'polygon'; points: Pair[] };
   }[];
-  course: {
-    start: { position: Pair; heading_deg: number };
-    finish: { a: Pair; b: Pair };
-  };
+  /** Optional: a course suggested for this river. */
+  course?: CourseJson;
 }
 
 const fail = (msg: string): never => {
@@ -134,16 +133,12 @@ export async function loadV0(manifest: RiverAssetManifestV0, reader: AssetReader
     return { id: o.id ?? `obstacle-${i}`, kind: o.kind ?? 'other', shape, bounds: boundsOf(shape) };
   });
 
-  const sides = ['left', 'right', 'island'];
+  const sides = ['left', 'right', 'island', 'shore'];
   const boundaries: Boundary[] = (manifest.boundaries ?? []).map((b, i) => ({
     id: b.id ?? `boundary-${i}`,
     side: (sides.includes(b.side ?? '') ? b.side : 'unknown') as Boundary['side'],
     points: b.points.map((p) => vec(p, `boundary ${i} point`)),
   }));
-
-  const c = manifest.course ?? fail('missing "course"');
-  const start = vec(c.start?.position, 'course.start.position');
-  if (!Number.isFinite(c.start.heading_deg)) fail('course.start.heading_deg must be a number');
 
   return {
     name: manifest.name ?? 'Unnamed river',
@@ -156,9 +151,6 @@ export async function loadV0(manifest: RiverAssetManifestV0, reader: AssetReader
     velY,
     obstacles,
     boundaries,
-    course: {
-      start: { x: start.x, y: start.y, heading: (c.start.heading_deg * Math.PI) / 180 },
-      finish: { a: vec(c.finish?.a, 'course.finish.a'), b: vec(c.finish?.b, 'course.finish.b') },
-    },
+    course: manifest.course ? parseCourse(manifest.course, 'river asset v0: course') : null,
   };
 }

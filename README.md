@@ -5,7 +5,8 @@ whose shape and current come from a river asset.
 
 This repository is the **game**. Rivers are produced by a separate project,
 [rivermap-topo-gen](https://github.com/hotzst/rivermap-topo-gen); the game only loads the resulting
-asset. Until that project has output, the game runs on a small synthetic test river.
+asset. Until that project has output, the game runs on two small synthetic assets: a still-water
+practice lake with a slalom course, and a test river.
 
 ## Run it
 
@@ -23,9 +24,10 @@ npm run dev        # http://localhost:5173
 | `npx vitest run -t "left stroke"` | Run a single test by name |
 | `npm run typecheck` | TypeScript only |
 | `npm run build` | Typecheck + production build into `dist/` |
-| `npm run gen:river` | Regenerate the synthetic river (also runs before dev/test/build) |
+| `npm run gen:assets` | Regenerate the synthetic lake and river (also runs before dev/test/build) |
 
-URL parameters: `?debug=1` starts with the physics overlay, `?river=<url of river.json>` loads another asset.
+The start page lists the levels. URL parameters: `?level=lake` or `?level=river` goes straight to one,
+`?river=<url of river.json>` plays any asset on its own course, `&debug=1` starts with the physics overlay.
 
 ## Controls
 
@@ -42,8 +44,12 @@ How long you keep the key down shapes the stroke. A **tap** is a power stroke
 close to the hull: mostly forward drive, a few degrees of turn. **Holding** the key opens the stroke into
 a wide sweep: mostly turn (a left sweep turns the boat right). Alternate taps to paddle straight; keep a
 key down to keep sweeping on that side. **Tapping faster** speeds the strokes up (to a limit) and makes
-the boat faster: an easy rhythm cruises at about 1.5 m/s, a sprint reaches about 2 m/s. The timer starts with your first stroke and stops at the finish
-line.
+the boat faster: an easy rhythm cruises at about 5 km/h, a sprint reaches about 7 km/h. The timer starts
+with your first stroke and stops at the finish line.
+
+On a slalom course, pass the numbered gates in order with the red buoy on your left and the green one on
+your right. Going through a later gate first, or finishing with gates open, counts the skipped ones as
+missed at 5 s each. The arrow at the top points at the next gate.
 
 ## How it is put together
 
@@ -56,7 +62,8 @@ src/sim/     fixed-step physics (120 Hz), no rendering or device code
       │         actions → paddle strokes → forces on the hull → collisions → timer/finish
       ├── src/input/    keyboard / gamepad / touch → actions (left_stroke, right_reverse, brace, ...)
       └── src/render/   river picture, flow streaks, kayak, camera, debug overlay (Phaser)
-src/game/    the Phaser scene: frame loop that connects the three, plus the HUD
+src/game/    the Phaser scene: frame loop that connects the three, plus the HUD and level loading
+public/levels/levels.json   the levels: which asset, and the course (start, gates, finish) on it
 ```
 
 - **River.** `src/river/types.ts` defines the `River` query interface the game uses; values are
@@ -76,7 +83,8 @@ src/game/    the Phaser scene: frame loop that connects the three, plus the HUD
 
 ## Status
 
-Prototype. Implemented: asset loading, synthetic river, stroke-based kayak physics, current, shallows
+Prototype. Implemented: asset loading, practice lake with slalom gates, synthetic river, level menu,
+stroke-based kayak physics, current, shallows
 and grounding, rock and pier collisions, follow camera, timer/finish/reset, debug overlay, keyboard,
 gamepad and touch input.
 

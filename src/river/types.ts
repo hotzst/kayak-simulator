@@ -5,6 +5,10 @@
 // World frame: metres, x = east, y = north (so angles are counter-clockwise
 // from east). Elevations are metres, z up.
 
+import type { Course } from './course';
+
+export type { Course, Gate } from './course';
+
 export interface Vec2 {
   x: number;
   y: number;
@@ -25,14 +29,8 @@ export interface Obstacle {
 
 export interface Boundary {
   id: string;
-  side: 'left' | 'right' | 'island' | 'unknown';
+  side: 'left' | 'right' | 'island' | 'shore' | 'unknown';
   points: Vec2[];
-}
-
-export interface Course {
-  start: { x: number; y: number; heading: number };
-  /** Finish line segment; crossing it ends the run. */
-  finish: { a: Vec2; b: Vec2 };
 }
 
 export interface RiverGrid {
@@ -56,7 +54,8 @@ export interface RiverData {
   velY: Float32Array;
   obstacles: Obstacle[];
   boundaries: Boundary[];
-  course: Course;
+  /** A course suggested by the asset, if it has one. */
+  course: Course | null;
 }
 
 export interface RiverSample {
@@ -87,7 +86,8 @@ export interface River {
   readonly resolution: number;
   readonly obstacles: readonly Obstacle[];
   readonly boundaries: readonly Boundary[];
-  readonly course: Course;
+  /** A course suggested by the asset, if it has one. Levels may bring their own. */
+  readonly course: Course | null;
 
   /** All fields at once; fills and returns `out`. */
   sample(x: number, y: number, out: RiverSample): RiverSample;

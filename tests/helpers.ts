@@ -50,7 +50,7 @@ export function uniformRiver(opts: {
     velY: fill(opts.vy ?? 0),
     obstacles,
     boundaries: [],
-    course: { start: { x: 0, y: 0, heading: 0 }, finish: { a: { x: 1e6, y: 0 }, b: { x: 1e6, y: 1 } } },
+    course: { start: { x: 0, y: 0, heading: 0 }, gates: [], finish: { a: { x: 1e6, y: 0 }, b: { x: 1e6, y: 1 } } },
   };
   return new GridRiver(data);
 }

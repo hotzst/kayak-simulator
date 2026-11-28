@@ -3,7 +3,7 @@
 The game does not create rivers. It loads a **river asset** produced elsewhere — eventually by
 [rivermap-topo-gen](https://github.com/hotzst/rivermap-topo-gen). That project has not defined its
 output yet, so this document defines a **temporary** format that the game can read today and that the
-synthetic test river (`tools/generate-synthetic-river.mjs`) is written in.
+synthetic assets (`tools/generate-synthetic-river.mjs`, `tools/generate-lake.mjs`) are written in.
 
 It is a proposal, not a contract. When the generator settles on its own format, only
 `src/river/format/` changes: add an adapter that converts the new format into the game's internal
@@ -57,7 +57,7 @@ Layer paths are relative to the manifest.
   // River boundaries as polylines. Used for display/debugging; the wet area
   // itself is defined by water_depth.
   "boundaries": [
-    { "id": "left-bank", "side": "left", "points": [[x, y], ...] }   // side: left | right | island
+    { "id": "left-bank", "side": "left", "points": [[x, y], ...] }   // side: left | right | island | shore
   ],
 
   // Solid things that stick out of the water. Polygons should be simple
@@ -67,8 +67,15 @@ Layer paths are relative to the manifest.
     { "id": "pier-1",    "kind": "bridge_pier", "shape": { "type": "polygon", "points": [[x, y], ...] } }
   ],
 
+  // Optional: a course suggested for this river. Levels can bring their own
+  // instead (public/levels/levels.json uses the same shape), so an asset
+  // without a course is fine.
   "course": {
     "start":  { "position": [x, y], "heading_deg": 0 },
+    "gates":  [                                      // optional, passed in order
+      { "center": [x, y], "heading_deg": 0, "width": 6 },   // across the direction of travel
+      { "left": [x, y], "right": [x, y] }                    // or the two buoys directly
+    ],
     "finish": { "a": [x, y], "b": [x, y] }          // line segment across the river
   }
 }
@@ -85,7 +92,7 @@ Layer paths are relative to the manifest.
 | depth + velocity | Whitewater/foam (Froude number and velocity gradients) |
 | `obstacles` | Collision geometry and drawing |
 | `boundaries` | Debug overlay |
-| `course` | Start pose, finish line |
+| `course` | Start pose, gates, finish line — unless the level defines its own |
 
 Conventions the generator should follow so the two agree:
 
@@ -101,4 +108,5 @@ Conventions the generator should follow so the two agree:
   probably need their own annotated geometry.
 - Several discharge levels per river.
 - Binary container and compression (the synthetic river is 2.9 MB uncompressed).
-- Whether `course` belongs in the asset or in a separate game-side file.
+- Whether assets should carry a `course` at all. Levels already define their own (the practice lake's
+  asset has none); the synthetic river still uses the one in its asset.
