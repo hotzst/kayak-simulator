@@ -29,6 +29,12 @@ npm run dev        # http://localhost:5173
 The start page lists the levels. URL parameters: `?level=lake` or `?level=river` goes straight to one,
 `?river=<url of river.json>` plays any asset on its own course, `&debug=1` starts with the physics overlay.
 
+## Deployment
+
+`.github/workflows/pages.yml` tests, builds and publishes the game to GitHub Pages on every push to
+`main` (or on a manual run from the Actions tab). It needs Pages switched on once: repository Settings →
+Pages → Source: **GitHub Actions**. The game is then served at `https://hotzst.github.io/kayak-simulator/`.
+
 ## Controls
 
 | | Keyboard | Gamepad | Touch |
