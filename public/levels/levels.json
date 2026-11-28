@@ -1,0 +1,34 @@
+{
+  "levels": [
+    {
+      "id": "lake",
+      "name": "Practice lake",
+      "description": "Still water and a slalom course. Learn what the strokes do before a current gets involved.",
+      "river": "../rivers/lake/river.json",
+      "intro": true,
+      "course": {
+        "start": { "position": [-66, -6], "heading_deg": 0 },
+        "gates": [
+          { "center": [-48, -6], "heading_deg": 0, "width": 6 },
+          { "center": [-30, -6], "heading_deg": 0, "width": 6 },
+          { "center": [-12, 1], "heading_deg": 20, "width": 6 },
+          { "center": [7, -7], "heading_deg": -20, "width": 6 },
+          { "center": [29, -11], "heading_deg": 0, "width": 6 },
+          { "center": [49, 1], "heading_deg": 60, "width": 6 },
+          { "center": [48, 25], "heading_deg": 120, "width": 6 },
+          { "center": [27, 35], "heading_deg": 180, "width": 6 },
+          { "center": [3, 27], "heading_deg": 200, "width": 6 },
+          { "center": [-21, 21], "heading_deg": 200, "width": 6 },
+          { "center": [-42, 18], "heading_deg": 180, "width": 6 }
+        ],
+        "finish": { "a": [-58, 26], "b": [-58, 10] }
+      }
+    },
+    {
+      "id": "river",
+      "name": "Test river",
+      "description": "A synthetic river with bends, a riffle, bridge piers and a rapid. The current does half the work, and half the mischief.",
+      "river": "../rivers/synthetic-test/river.json"
+    }
+  ]
+}
